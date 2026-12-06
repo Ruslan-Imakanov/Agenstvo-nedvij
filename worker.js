@@ -12,18 +12,27 @@ const DIRS = { valuation: 'Оценка', replan: 'Перепланировка'
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === '/api/lead') return lead(request, env, url);
-    let path = url.pathname;
-    if (path === '/' || path === '') path = '/index.html';
-    else if (!path.split('/').pop().includes('.')) path = path.replace(/\/$/, '') + '.html';
-    if (path !== url.pathname) {
-      const res = await env.ASSETS.fetch(new Request(new URL(path + url.search, url), request));
-      if (res.status !== 404) return res;
-    }
-    return env.ASSETS.fetch(request);
+    const res = await route(request, env);
+    // Запасной адрес *.workers.dev не должен попадать в поиск (основной сайт — mip.com.kz): ему запрещаем индексацию.
+    if (!new URL(request.url).hostname.endsWith('.workers.dev')) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('x-robots-tag', 'noindex, nofollow');
+    return out;
   }
 };
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === '/api/lead') return lead(request, env, url);
+  let path = url.pathname;
+  if (path === '/' || path === '') path = '/index.html';
+  else if (!path.split('/').pop().includes('.')) path = path.replace(/\/$/, '') + '.html';
+  if (path !== url.pathname) {
+    const res = await env.ASSETS.fetch(new Request(new URL(path + url.search, url), request));
+    if (res.status !== 404) return res;
+  }
+  return env.ASSETS.fetch(request);
+}
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
