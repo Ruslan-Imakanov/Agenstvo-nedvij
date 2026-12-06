@@ -110,6 +110,10 @@ hoster.kz заменить NS-серверы на выданные Cloudflare (�
    (`X-Proxy-Error: upstream auth failed`). Шаги 1 и 3 этому не мешают — их делает коннектор Cloudflare.
 4. Проверить живой сайт как браузер: `curl -H "Sec-Fetch-Mode: navigate" https://mip-site.imakanovr.workers.dev/` → 200.
 
+Запасной адрес `*.workers.dev` закрыт от поисковиков: воркер добавляет ему `X-Robots-Tag: noindex, nofollow` (на своём домене заголовка нет),
+а `canonical` в `index.html` указывает на https://mip.com.kz/. Только код воркера (без загрузки файлов) обновляется PUT-запросом с
+`keep_assets: true` и `keep_bindings` через коннектор Cloudflare — токен загрузки файлов при этом не нужен.
+
 Локально: `cd mip/public && python3 -m http.server 8080` → http://localhost:8080 (форма уйдёт в запасной режим — без воркера).
 
 ## Выкладка на hoster.kz (Plesk)
